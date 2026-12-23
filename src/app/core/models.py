@@ -6,7 +6,7 @@ from datetime import datetime
 
 @dataclass(frozen=True)
 class Credential:
-    id: str
+    id: str = ""
     title: str = ""
     username: str = ""
     password: str = ""

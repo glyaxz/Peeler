@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import hmac
-import secrets
+from dataclasses import asdict
 from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.adapters.apple.disabled import DisabledAppleAdapter
+from app.adapters.base import AppleAdapter
 from app.adapters.keepass.pykeepass_adapter import PyKeePassAdapter
 from app.config.settings import Settings, read_secret
 from app.core.synchronizer import preview_sync
@@ -16,7 +18,12 @@ from app.storage.sqlite_store import SQLiteStore
 security = HTTPBearer(auto_error=False)
 
 
-def create_app(settings: Settings, store: SQLiteStore, keepass: PyKeePassAdapter) -> FastAPI:
+def create_app(
+    settings: Settings,
+    store: SQLiteStore,
+    keepass: PyKeePassAdapter,
+    apple: AppleAdapter | None = None,
+) -> FastAPI:
     app = FastAPI(
         title="Peeler",
         docs_url=None,
@@ -26,6 +33,7 @@ def create_app(settings: Settings, store: SQLiteStore, keepass: PyKeePassAdapter
     app.state.settings = settings
     app.state.store = store
     app.state.keepass = keepass
+    app.state.apple = apple or DisabledAppleAdapter()
     app.state.running = False
 
     def require_api_token(
@@ -35,9 +43,7 @@ def create_app(settings: Settings, store: SQLiteStore, keepass: PyKeePassAdapter
         if not configured:
             raise HTTPException(status_code=503, detail="API authentication is not configured")
         supplied = credentials.credentials if credentials else ""
-        if not hmac.compare_digest(
-            secrets.token_urlsafe(0) + supplied, secrets.token_urlsafe(0) + configured
-        ):
+        if not hmac.compare_digest(supplied, configured):
             raise HTTPException(status_code=401, detail="Unauthorized")
 
     @app.get("/health")
@@ -60,14 +66,7 @@ def create_app(settings: Settings, store: SQLiteStore, keepass: PyKeePassAdapter
     @app.get("/api/v1/capabilities", dependencies=[Depends(require_api_token)])
     def capabilities() -> dict[str, object]:
         return {
-            "apple": {
-                "read_supported": False,
-                "create_supported": False,
-                "update_supported": False,
-                "delete_supported": False,
-                "incremental_sync_supported": False,
-                "headless_supported": False,
-            },
+            "apple": asdict(app.state.apple.get_capabilities()),
             "keepass": {
                 "read_supported": True,
                 "create_supported": True,
@@ -109,11 +108,18 @@ def create_app(settings: Settings, store: SQLiteStore, keepass: PyKeePassAdapter
         run_id = str(uuid4())
         now = datetime.now(UTC).isoformat()
         store.record_run(run_id, settings.sync_mode, "running", now)
+        apple_adapter = app.state.apple
+        if not apple_adapter.get_capabilities().read_supported:
+            detail = "Apple read adapter is disabled; scan was not performed"
+            store.finish_run(run_id, "skipped", datetime.now(UTC).isoformat(), detail)
+            raise HTTPException(status_code=503, detail=detail)
+
         try:
+            apple_entries = apple_adapter.fetch_entries()
             keepass.unlock()
             entries = keepass.fetch_entries()
             keepass.lock()
-            changes = preview_sync((), tuple(entries))
+            changes = preview_sync(tuple(apple_entries), tuple(entries))
             detail = f"{len(changes.added_to_keepass)} Apple additions, {len(changes.conflicts)} conflicts"
             store.finish_run(run_id, "completed", datetime.now(UTC).isoformat(), detail)
             return {

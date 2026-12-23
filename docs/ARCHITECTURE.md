@@ -10,8 +10,11 @@
 
 ## Modes
 
-`SYNC_MODE=audit` is the only supported mode. It scans the KDBX and reports
-differences without applying Apple or KDBX mutations.
+`SYNC_MODE=audit` is the only supported mode. A scan compares both providers
+without applying mutations. While the Apple read adapter is disabled, manual
+scan and preview return `503` and record a `skipped` run; the scheduler also
+records a skipped run rather than reporting zero changes. Vault listing remains
+available for direct KeePass verification.
 
 Bidirectional mode may only be enabled after:
 

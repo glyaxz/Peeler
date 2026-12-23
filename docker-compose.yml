@@ -15,8 +15,8 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - type: bind
-        source: "${KEEPASS_DATABASE_HOST_PATH:-./Javier Personal.kdbx}"
-        target: /vaults/Javier Personal.kdbx
+        source: "${KEEPASS_DATABASE_HOST_DIR:-./vaults}"
+        target: /vaults
         bind:
           create_host_path: false
       - peeler-data:/data
