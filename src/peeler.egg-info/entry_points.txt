@@ -1,0 +1,2 @@
+[console_scripts]
+peeler = app.main:main

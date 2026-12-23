@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: peeler
+Version: 0.1.0
+Summary: Audit-first Apple Passwords and KeePassXC synchronization service
+Requires-Python: >=3.12
+License-File: LICENSE
+Requires-Dist: fastapi==0.168.4
+Requires-Dist: pykeepass==4.2.0
+Requires-Dist: uvicorn[standard]==0.58.0
+Provides-Extra: dev
+Requires-Dist: httpx==0.28.1; extra == "dev"
+Requires-Dist: pytest==9.0.2; extra == "dev"
+Requires-Dist: pytest-cov==7.0.0; extra == "dev"
+Requires-Dist: ruff==0.14.10; extra == "dev"
+Requires-Dist: mypy==1.19.1; extra == "dev"
+Dynamic: license-file

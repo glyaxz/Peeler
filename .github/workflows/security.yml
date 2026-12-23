@@ -1,0 +1,25 @@
+name: Security
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install pip-audit bandit
+      - run: python -m pip freeze > requirements-ci.txt
+      - run: pip-audit -r requirements-ci.txt
+      - run: bandit -r src
+      - uses: gitleaks/gitleaks-action@v2

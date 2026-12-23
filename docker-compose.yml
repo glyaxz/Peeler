@@ -1,0 +1,48 @@
+services:
+  peeler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/glyaxz/peeler:${PEELER_VERSION:-0.1.0}
+    restart: unless-stopped
+    user: "${PUID:-3000}:${PGID:-3000}"
+    env_file:
+      - .env
+    environment:
+      TZ: "${TZ:-Europe/Madrid}"
+      PYTHONPATH: /app/src
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - type: bind
+        source: "${KEEPASS_DATABASE_HOST_PATH:-./Javier Personal.kdbx}"
+        target: /vaults/Javier Personal.kdbx
+        bind:
+          create_host_path: false
+      - peeler-data:/data
+      - peeler-backups:/backups
+    secrets:
+      - keepass_master_password
+      - api_token
+      - fingerprint_key
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8787}:8787"
+
+volumes:
+  peeler-data:
+  peeler-backups:
+
+secrets:
+  keepass_master_password:
+    file: "${KEEPASS_PASSWORD_HOST_FILE:-./secrets/keepass_master_password}"
+  api_token:
+    file: "${API_TOKEN_HOST_FILE:-./secrets/api_token}"
+  fingerprint_key:
+    file: "${FINGERPRINT_KEY_HOST_FILE:-./secrets/fingerprint_key}"
