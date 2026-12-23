@@ -18,32 +18,38 @@ shell.
 9. Verify `http://127.0.0.1:8787/health`.
 10. Add a local reverse proxy or SSH tunnel if remote access is required.
 
-## GitHub Actions deployment
+## GitHub Actions CI and manual image deployment
 
-After push or merge to `main`, GitHub Actions can test, build and deploy the
-immutable SHA-tagged image to TrueNAS through SSH.
+On every push or merge to `main`, GitHub Actions runs linting, formatting and
+tests, then publishes `ghcr.io/glyaxz/peeler` with an immutable
+`sha-<12-character-commit>` tag and the `latest` tag. The workflow does not SSH
+to TrueNAS or deploy the image; deployment is performed manually from TrueNAS.
+No TrueNAS SSH secrets or self-hosted GitHub runner are required by this workflow.
 
-Configure these repository or environment secrets:
+After a successful image-publish job, update the deployment from a TrueNAS shell:
 
-- `TRUENAS_SSH_HOST`: TrueNAS LAN address.
-- `TRUENAS_SSH_PORT`: SSH port, normally `22`.
-- `TRUENAS_SSH_USER`: a dedicated deployment account.
-- `TRUENAS_SSH_PRIVATE_KEY`: an unencrypted SSH private key authorized on
-  that account.
-- `TRUENAS_SSH_KNOWN_HOSTS`: output of `ssh-keyscan -p 22 <host>`.
-- `TRUENAS_DEPLOY_PATH`: for example
-  `/mnt/data/glyaxz/glyaxz/dockers/peeler`.
-- `GHCR_USERNAME`: GitHub account name authorized to read the package.
-- `GHCR_TOKEN`: a fine-grained or classic token that can read packages.
+```sh
+cd /mnt/data/glyaxz/glyaxz/dockers/peeler
+git pull --ff-only origin main
+```
 
-The deploy account only needs permission to access the repository, Docker
-Compose, Docker, and the existing deployment directory. Do not grant it
-passwordless sudo unless the deployment itself requires it.
+For a private GHCR package, authenticate with a GitHub token that has
+`read:packages`. Keep the token out of Git and `.env`; provide it through a
+secure shell environment:
 
-The workflow pulls `origin/main` without resetting local files, so `.env`,
-KDBX secrets and ignored secret files remain host-local and are never copied
-from GitHub. It deploys `ghcr.io/glyaxz/peeler:sha-<short-sha>` and rolls back
-to the previous running image if the health check fails.
+```sh
+printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+```
+
+Choose the immutable `sha-<12-character-commit>` tag from the successful
+Actions run or the GHCR package, then deploy it:
+
+```sh
+sh scripts/deploy-truenas.sh sha-<12-character-commit>
+```
+
+The script pulls that exact image, checks container health, and restores the
+previous image if the health check fails. It logs out of GHCR when it exits.
 
 The KDBX directory is mounted as a directory, not as a single file, so atomic
 replacements made by KeePassXC remain visible to the container. Keep it
