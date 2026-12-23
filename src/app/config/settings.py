@@ -41,7 +41,7 @@ class Settings:
             ),
             apple_adapter=os.getenv("APPLE_ADAPTER", "disabled"),
             sync_mode=os.getenv("SYNC_MODE", "audit"),
-            api_host=os.getenv("API_HOST", "127.0.0.1"),
+            api_host=os.getenv("API_HOST", "0.0.0.0"),
             api_port=int(os.getenv("API_PORT", "8787")),
             api_token_file=os.getenv("API_TOKEN_FILE", "/run/secrets/api_token"),
             log_level=os.getenv("LOG_LEVEL", "INFO"),
