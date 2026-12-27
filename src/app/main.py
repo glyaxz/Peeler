@@ -6,13 +6,23 @@ from uuid import uuid4
 
 import uvicorn
 
+from app.adapters.apple.ap import ApAppleAdapter
 from app.adapters.apple.disabled import DisabledAppleAdapter
+from app.adapters.base import AppleAdapter
 from app.api.app import create_app
 from app.adapters.keepass.pykeepass_adapter import PyKeePassAdapter
 from app.config.settings import Settings
 from app.core.synchronizer import preview_sync
 from app.scheduler.sync_scheduler import SyncScheduler
 from app.storage.sqlite_store import SQLiteStore
+
+
+def create_apple_adapter(settings: Settings) -> AppleAdapter:
+    if settings.apple_adapter == "disabled":
+        return DisabledAppleAdapter()
+    if settings.apple_adapter == "ap":
+        return ApAppleAdapter(settings.fingerprint_key_file)
+    raise ValueError(f"Unsupported APPLE_ADAPTER value: {settings.apple_adapter}")
 
 
 def main() -> None:
@@ -22,7 +32,7 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     store = SQLiteStore(settings.state_db_path)
-    apple = DisabledAppleAdapter()
+    apple = create_apple_adapter(settings)
     keepass = PyKeePassAdapter(
         settings.keepass_database_path,
         settings.keepass_password_file,

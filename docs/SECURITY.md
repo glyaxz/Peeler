@@ -21,3 +21,13 @@ read Docker secrets directly.
 
 Logs must contain entry UUIDs and operation codes, not passwords, 2FA codes,
 tokens, notes or Apple account identifiers.
+
+## Apple adapter
+
+The optional `ap` integration is read-only and disabled by default. It requires
+an explicitly trusted HTTPS `AP_ANISETTE` endpoint before Peeler will sync; do
+not rely on `ap`'s external default provider without reviewing it. The AP
+session, encrypted vault and fallback key are persisted together in a dedicated
+volume, so access to that volume and its backups must be restricted. Never
+enable it with a primary account before live validation using a disposable
+authorized account. No Apple writes are supported.

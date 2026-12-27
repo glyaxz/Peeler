@@ -262,15 +262,15 @@ production use.
 
 **Apple bidirectional sync: not proven.**
 
-**Apple read-only adapter: possible with a future selected implementation.**
+**Apple read-only adapter: optional `ap` integration added; not live-validated
+on this TrueNAS deployment.**
 
 **KeePassXC adapter: implementable and testable with disposable KDBX files.**
 
-**Recommended next implementation stage:**
-
-1. Create core normalized models and HMAC identity/fingerprint utilities.
-2. Implement a SQLite metadata-only store.
-3. Implement a real KDBX adapter behind an internal interface.
-4. Implement audit/scan/preview/conflict logic using synthetic fixtures.
-5. Add an Apple adapter contract that reports all Apple writes as unsupported.
-6. Do not enable Apple writes until live create/update/delete evidence exists.
+**Current implementation decision:** Peeler pins `ap` at commit
+`e690795d17446ddabe348f890c130a2280900430` and uses a private exporter against
+its encrypted vault; it does not parse `ap show` output. The adapter runs `ap
+sync`, explicitly requires a trusted HTTPS `AP_ANISETTE` endpoint, and reports
+all Apple writes unsupported. AP login, session persistence, headless operation
+and data correctness still need opt-in live validation with a disposable,
+authorized account.

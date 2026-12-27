@@ -12,9 +12,10 @@
 
 ## Next milestone
 
-- Select and implement a read-only Apple adapter, then validate it using an
-  explicitly authorized test account and verify session persistence after
-  container restart. Until then, scans remain marked skipped.
+- Validate the optional, read-only `ap` adapter with an explicitly authorized
+  disposable test account, then verify headless operation and session
+  persistence after container restart. Until it is explicitly enabled, scans
+  remain marked skipped.
 
 ## Later
 

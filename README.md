@@ -14,10 +14,11 @@ packaging.
 ## Status
 
 - KeePassXC: supported through a pinned `pykeepass` library adapter.
-- Apple: capability contract present; read/write/delete operations intentionally
-  unsupported until authorized live validation.
+- Apple: optional, read-only `ap` adapter; disabled until explicitly configured
+  and validated with an authorized disposable test account. Apple writes remain
+  unsupported.
 - Sync: audit/preview engine with conflict detection and no automatic writes;
-  scans are explicitly skipped while the Apple read adapter is disabled.
+  scans are explicitly skipped while the Apple adapter is disabled.
 - API: authenticated status, capabilities, vault, scan and preview endpoints.
 - Scheduler: configurable 30-minute default with overlap lock.
 
