@@ -5,7 +5,9 @@ import hmac
 import json
 import math
 import os
-import subprocess
+
+# Commands use fixed executable arguments and never invoke a shell.
+import subprocess  # nosec B404
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -94,7 +96,6 @@ class ApAppleAdapter(AppleAdapter):
         return {
             "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
             "HOME": os.getenv("HOME", "/home/peeler"),
-            "TMPDIR": "/tmp",
             "XDG_CONFIG_HOME": self.config_home,
             "AP_NO_KEYRING": "1",
             "AP_ANISETTE": provider,
@@ -107,7 +108,8 @@ class ApAppleAdapter(AppleAdapter):
         action: str,
     ) -> str:
         try:
-            result = subprocess.run(
+            # Call sites provide fixed adapter commands; shell execution stays disabled.
+            result = subprocess.run(  # nosec B603
                 command,
                 capture_output=True,
                 check=False,
